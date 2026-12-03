@@ -22,4 +22,13 @@ config TELEMETRY_APP_SAMPLE_INTERVAL_MS
 	  Time between two telemetry readings. Lower it to observe
 	  several records quickly, for example in tests.
 
+config TELEMETRY_APP_PUBLISH_STACK_SIZE
+	int "Publish thread stack size in bytes"
+	default 2048 if TELEMETRY_PUBLISHER_MQTT
+	default 1024
+	help
+	  Stack size of the thread that calls telemetry_publish(). The MQTT
+	  publisher needs more, since it runs the network stack's socket
+	  calls on this thread.
+
 endif # TELEMETRY_APP

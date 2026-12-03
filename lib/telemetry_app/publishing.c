@@ -27,7 +27,7 @@ LOG_MODULE_DECLARE(telemetry_app);
 /* Stack and priority of the publish thread. The priority is lower than the
  * sample thread, so a publish that blocks does not delay sampling.
  */
-#define PUBLISH_WORKQ_STACK_SIZE 1024
+#define PUBLISH_WORKQ_STACK_SIZE CONFIG_TELEMETRY_APP_PUBLISH_STACK_SIZE
 #define PUBLISH_WORKQ_PRIORITY   7
 
 static void publish_work_handler(struct k_work *work);
