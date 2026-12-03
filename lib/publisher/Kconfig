@@ -1,9 +1,90 @@
 # SPDX-FileCopyrightText: Copyright 2026 ID8 Engineering AB
 # SPDX-License-Identifier: Apache-2.0
 
+choice TELEMETRY_PUBLISHER
+	prompt "Telemetry publisher"
+	optional
+	help
+	  Select where telemetry records are published. Only one publisher
+	  can be used at a time, since each one implements
+	  telemetry_publish(). Leave it unset to provide telemetry_publish()
+	  yourself, for example a fake in a test.
+
 config TELEMETRY_PUBLISHER_LOG
-	bool "Telemetry logger publisher"
+	bool "Logger publisher"
 	depends on LOG
 	select TELEMETRY
 	help
 	  Encode telemetry records as JSON and publish them to the Zephyr log.
+
+config TELEMETRY_PUBLISHER_MQTT
+	bool "MQTT publisher"
+	depends on MQTT_LIB
+	select TELEMETRY
+	help
+	  Encode telemetry records as JSON and publish them to an MQTT broker
+	  with QoS 1. A record counts as published only after the broker has
+	  acknowledged it with a matching PUBACK. Needs networking and the
+	  MQTT library (CONFIG_NETWORKING and CONFIG_MQTT_LIB).
+
+endchoice
+
+if TELEMETRY_PUBLISHER_MQTT
+
+config TELEMETRY_MQTT_BROKER_ADDR
+	string "MQTT broker IPv4 address"
+	default "127.0.0.1"
+	help
+	  IPv4 address of the MQTT broker. 127.0.0.1 reaches a broker on the
+	  host from native_sim with offloaded sockets. From QEMU with user
+	  networking, the host is 10.0.2.2.
+
+config TELEMETRY_MQTT_BROKER_PORT
+	int "MQTT broker port"
+	default 1883
+	range 1 65535
+	help
+	  TCP port of the MQTT broker.
+
+config TELEMETRY_MQTT_TOPIC
+	string "MQTT topic"
+	default "zts/telemetry"
+	help
+	  Topic the telemetry records are published to. Subscribe to the
+	  same topic to receive them.
+
+config TELEMETRY_MQTT_CLIENT_ID
+	string "MQTT client ID"
+	default "zts-device"
+	help
+	  Client ID the device connects to the broker with. It must be unique
+	  on the broker: a second client with the same ID disconnects the
+	  first one.
+
+config TELEMETRY_MQTT_RECONNECT_DELAY_MS
+	int "Delay between reconnect attempts in milliseconds"
+	default 5000
+	range 100 3600000
+	help
+	  Minimum time between two attempts to connect to the broker, so a
+	  broker that is down is not retried in a tight loop.
+
+config TELEMETRY_MQTT_ACK_TIMEOUT_MS
+	int "Acknowledgement timeout in milliseconds"
+	default 2000
+	range 100 60000
+	help
+	  Time to wait for CONNACK after connecting and for PUBACK after
+	  publishing. If it expires, the record stays in the queue and is
+	  published again later.
+
+config TELEMETRY_MQTT_BUFFER_SIZE
+	int "MQTT buffer size in bytes"
+	default 256
+	range 64 4096
+	help
+	  Size of each of the receive and transmit buffers of the MQTT
+	  client. The transmit buffer must hold a whole PUBLISH packet: the
+	  header, the topic and the JSON encoded record.
+
+endif # TELEMETRY_PUBLISHER_MQTT
