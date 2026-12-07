@@ -25,9 +25,10 @@
 LOG_MODULE_DECLARE(telemetry_app);
 
 /* Stack and priority of the publish thread. The priority is lower than the
- * sample thread, so a publish that blocks does not delay sampling.
+ * sample thread, so a publish that blocks does not delay sampling. The stack
+ * is larger, since the MQTT publisher runs socket calls on this thread.
  */
-#define PUBLISH_WORKQ_STACK_SIZE 1024
+#define PUBLISH_WORKQ_STACK_SIZE 2048
 #define PUBLISH_WORKQ_PRIORITY   7
 
 static void publish_work_handler(struct k_work *work);
