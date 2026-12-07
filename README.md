@@ -1,10 +1,21 @@
 # Zephyr Testing Sample
 
-How to set up, build and run this repository.
+A Zephyr reference application that samples a sensor periodically, buffers
+the readings in a queue and publishes them as JSON, either to the log or to
+an MQTT broker. A record stays in the queue until it has been published, so
+readings taken while the broker is unavailable are sent once it is back.
 
-The application samples a sensor periodically, buffers the readings and
-publishes them as JSON. See [docs/architecture.md](docs/architecture.md) for
-how it is built.
+It runs on `native_sim`, `qemu_cortex_m3` and the Seven board.
+
+- [Initialize the workspace](#initialize-workspace) and
+  [build and run](#build-and-run) the application.
+- [Run with the MQTT publisher](#run-with-the-mqtt-publisher), using a local
+  broker as described in [docs/mqtt-local-broker.md](docs/mqtt-local-broker.md).
+- [Run the tests](#run-tests).
+- See the [telemetry log format](#telemetry-log-format) for the fields of a
+  record.
+- See [docs/architecture.md](docs/architecture.md) for how the application is
+  built.
 
 ## Prerequisites
 
@@ -171,6 +182,17 @@ west flash
 Without `-DSHIELD=mikroe_temp_hum_click`, the application uses the fake
 environment. See [docs/hts221-seven.md](docs/hts221-seven.md) for the hardware
 setup, how to read the output and troubleshooting.
+
+## Run with the MQTT publisher
+
+By default the application publishes to the log. To publish to an MQTT broker
+on the development computer instead, add the MQTT configuration for
+`native_sim`. See [docs/mqtt-local-broker.md](docs/mqtt-local-broker.md) for
+how to start the broker and run the application with it.
+
+The broker address, port, topic and client ID are set with the
+`CONFIG_TELEMETRY_MQTT_*` options. The defaults publish to the topic
+`zts/telemetry`.
 
 ## Run tests
 
