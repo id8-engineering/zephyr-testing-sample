@@ -181,9 +181,9 @@ west flash
 ## Run with the MQTT publisher
 
 By default the application publishes to the log. To publish to an MQTT broker
-on the development computer instead, add the MQTT configuration for
-`native_sim`. See [docs/mqtt-local-broker.md](docs/mqtt-local-broker.md) for
-how to start the broker and run the application with it.
+on the development computer instead, add the MQTT configuration for the board.
+See [docs/mqtt-local-broker.md](docs/mqtt-local-broker.md) for how to start
+the broker and run the application with it on each board.
 
 The broker address, port, topic and client ID are set with the
 `CONFIG_TELEMETRY_MQTT_*` options. The defaults publish to the topic
