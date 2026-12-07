@@ -36,7 +36,8 @@ config TELEMETRY_MQTT_BROKER_ADDR
 	default "127.0.0.1"
 	help
 	  IPv4 address of the MQTT broker. 127.0.0.1 reaches a broker on the
-	  host from native_sim with offloaded sockets.
+	  host from native_sim with offloaded sockets. From QEMU with user
+	  networking, the host is 10.0.2.2.
 
 config TELEMETRY_MQTT_BROKER_PORT
 	int "MQTT broker port"
