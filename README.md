@@ -205,6 +205,10 @@ output:
 ```shell
 west twister -T app --integration
 ```
+
+The MQTT scenarios start their own Mosquitto broker and need it installed. See
+[docs/mqtt-integration-test.md](docs/mqtt-integration-test.md).
+
 Twister writes its output and logs to `twister-out/`. See
 [Test output and reports](https://docs.zephyrproject.org/latest/develop/twister/index.html#test-output-and-reports)
 in the Twister documentation for details.
