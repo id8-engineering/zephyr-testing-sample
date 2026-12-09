@@ -32,6 +32,11 @@ jobs:
           toolchains: arm-zephyr-eabi
           ccache-cache-key: ubuntu-26.04
 
+      - name: Install Mosquitto
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mosquitto mosquitto-clients
+
       - name: Build and run on integration platforms
         working-directory: zephyr-testing-sample
         shell: bash
