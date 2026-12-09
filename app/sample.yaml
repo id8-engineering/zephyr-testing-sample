@@ -23,10 +23,14 @@ tests:
       - native_sim
       - qemu_cortex_m3
   zephyr_testing_sample.telemetry_mqtt.native_sim:
-    # Needs a broker on the host to run, see docs/mqtt-local-broker.md.
-    build_only: true
+    # Starts its own Mosquitto broker on port 18883, see app/pytest/test_mqtt.py.
+    harness: pytest
     extra_args:
       - EXTRA_CONF_FILE="mqtt.conf;mqtt_native_sim.conf"
+    extra_configs:
+      - CONFIG_TELEMETRY_MQTT_BROKER_PORT=18883
+      - CONFIG_TELEMETRY_APP_SAMPLE_INTERVAL_MS=200
+      - CONFIG_TELEMETRY_MQTT_RECONNECT_DELAY_MS=2000
     platform_allow:
       - native_sim
     integration_platforms:
