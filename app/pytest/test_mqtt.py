@@ -3,18 +3,25 @@
 
 """MQTT integration test.
 
-Runs the application against a local Mosquitto broker on port 18883, stops
-the broker for a while and checks that the application reconnects, publishes
-the buffered records in order and discards the oldest ones when the queue is
-full.
+Runs the application against a local Mosquitto broker on the port it was
+built with, stops the broker for a while and checks that the application
+reconnects, publishes the buffered records in order and discards the oldest
+ones when the queue is full.
 """
 
 import json
 import subprocess
 import time
 
-BROKER = "mosquitto -p 18883 -v"
-SUBSCRIBER = "mosquitto_sub -p 18883 -t zts/telemetry -q 1"
+
+def read_port(app):
+    """Read the broker port the application was built with.
+
+    Each scenario uses its own port, so they can run at the same time.
+    """
+    for line in open(app.device_config.build_dir / "zephyr" / ".config"):
+        if line.startswith("CONFIG_TELEMETRY_MQTT_BROKER_PORT="):
+            return line.split("=")[1].strip()
 
 
 def start(command):
@@ -35,10 +42,13 @@ def stop(program):
 def test_mqtt(unlaunched_dut):
     # Twister has built the application. It starts when we call app.launch().
     app = unlaunched_dut
+    port = read_port(app)
+    broker_command = "mosquitto -p " + port + " -v"
+    subscriber_command = "mosquitto_sub -p " + port + " -t zts/telemetry -q 1"
 
     try:
-        broker = start(BROKER)
-        subscriber = start(SUBSCRIBER)
+        broker = start(broker_command)
+        subscriber = start(subscriber_command)
         app.launch()
         app.readlines_until(regex="PUBACK received", timeout=10)
 
@@ -51,8 +61,8 @@ def test_mqtt(unlaunched_dut):
         # Start the broker again right after a failed connection attempt, so
         # it is ready before the application tries again.
         app.readlines_until(regex="Connecting to broker failed", timeout=10)
-        broker = start(BROKER)
-        subscriber = start(SUBSCRIBER)
+        broker = start(broker_command)
+        subscriber = start(subscriber_command)
         app.readlines_until(regex="Connected to broker", timeout=10)
         time.sleep(5)
 
@@ -60,8 +70,8 @@ def test_mqtt(unlaunched_dut):
         stop(broker)
     finally:
         # Make sure nothing is left running if the test fails.
-        subprocess.run(["pkill", "-f", "mosquitto_sub -p 18883"])
-        subprocess.run(["pkill", "-f", "mosquitto -p 18883"])
+        subprocess.run(["pkill", "-f", subscriber_command])
+        subprocess.run(["pkill", "-f", broker_command])
 
     seqs = []
     for line in received.splitlines():
