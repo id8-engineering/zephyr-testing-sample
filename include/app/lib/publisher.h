@@ -19,4 +19,13 @@
  */
 int telemetry_publish(const struct telemetry_record *record);
 
+/**
+ * @brief Maintain the publisher's connection.
+ *
+ * Called regularly on the publish thread, also when there is nothing to
+ * publish. A publisher with a connection uses it to reconnect, receive data
+ * and keep the connection alive between publishes. Must not block for long.
+ */
+void telemetry_maintain_connection(void);
+
 #endif /* APP_LIB_PUBLISHER_H_ */

@@ -3,7 +3,8 @@
 How to run Zephyr's
 [MQTT publisher sample](https://docs.zephyrproject.org/latest/samples/net/mqtt_publisher/README.html)
 on `native_sim` and `qemu_cortex_m3` against an MQTT broker on the development
-computer. Tested on Ubuntu Linux.
+computer, and then the application with the MQTT publisher. Tested on Ubuntu
+Linux.
 
 ## Setup
 
@@ -153,3 +154,46 @@ Expected output in terminal 1:
 >```
 
 Press `Ctrl+A`, release, then press `X` to exit QEMU.
+
+## 6. Subscribe to the telemetry topic
+
+The application publishes to the topic `zts/telemetry`. Keep this running in
+terminal 1 during step 7:
+
+```shell
+mosquitto_sub -h 127.0.0.1 -t zts/telemetry -v
+```
+
+## 7. Run the application on native_sim
+
+Run from `~/zts-workspace/zephyr-testing-sample` in terminal 2.
+
+Build:
+
+```shell
+west build -p always -b native_sim -d build-mqtt-native app -- \
+  -DEXTRA_CONF_FILE="mqtt.conf;mqtt_native_sim.conf"
+```
+
+Run:
+
+```shell
+west build -d build-mqtt-native -t run
+```
+
+Expected output, one record every 10 seconds:
+
+>```
+>[00:00:00.010,000] <inf> publisher_mqtt: Connecting to 127.0.0.1:1883
+>[00:00:00.010,003] <inf> publisher_mqtt: Connected to broker
+>[00:00:00.010,004] <inf> publisher_mqtt: Published message ID 1, waiting for PUBACK
+>[00:00:00.020,005] <inf> publisher_mqtt: PUBACK received for message ID 1
+>```
+
+Expected output in terminal 1:
+
+>```
+>zts/telemetry {"seq":0,"uptime_ms":10,"temperature_mc":21500,"humidity_mpct":45000}
+>```
+
+Press `Ctrl+C` to stop.

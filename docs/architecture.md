@@ -32,7 +32,7 @@ any particular hardware:
   on an MQTT broker or somewhere else.
 - **The implementation is chosen at build time** with Kconfig, not in the
   code. One option selects the sensor, for example the fake sensor, and
-  another selects the publisher, for example the logger publisher.
+  another selects the publisher, the logger or the MQTT publisher.
 
 To use another sensor, implement the environment interface for it and select
 it in the project configuration. To publish somewhere else, implement the
@@ -74,7 +74,7 @@ flowchart TD
         environment --> telemetry --> queue --> publisher
     end
 
-    result(["Result: one JSON line in the log per sample"])
+    result(["Result: one JSON record per sample, in the log or on an MQTT broker"])
 
     main --> app
     app --> sampling
@@ -91,18 +91,20 @@ Example of a published record in the log:
 <inf> publisher_log: {"seq":0,"uptime_ms":10,"temperature_mc":21500,"humidity_mpct":45000}
 ```
 
-> **More will come when MQTT is implemented.** An MQTT publisher will be
-> added to the libraries as another implementation of the publisher interface, so
-> the result becomes a message on an MQTT broker instead of a line in the log.
-> Sampling stays the same. Publishing gets connection handling, and a record
-> is removed from the queue only after the broker has acknowledged it.
+The MQTT publisher is another implementation of the publisher interface, so
+the result becomes a message on an MQTT broker instead of a line in the log.
+Sampling and publishing stay the same. The MQTT publisher handles the
+connection itself, and reports a record as published only after the broker
+has acknowledged it, so the record stays in the queue until then. Between
+publishes, the publish thread lets it maintain the connection, so a lost
+connection is noticed and restored without waiting for the next sample.
 
 | Layer | Component | Responsibility |
 |---|---|---|
 | 0 | main | Start the application |
 | 1 | telemetry app | Starts publishing and sampling |
 | 2 | sampling | Owns the timer and the sample thread. Every interval it reads the sensor, adds the record to the queue and triggers a publish |
-| 2 | publishing | Owns the publish thread. After every sample it publishes the queued records, oldest first, and removes each one after it was published |
+| 2 | publishing | Owns the publish thread. After every sample it publishes the queued records, oldest first, and removes each one after it was published. Every 200 ms it lets the publisher maintain its connection |
 | Libraries | environment, telemetry, queue, publisher | The building blocks a record passes through: the sensor reading becomes a record, waits in the queue and is published as JSON |
 
 Only the telemetry app interface is public. Sampling and publishing are
@@ -120,7 +122,7 @@ each step directly, without threads or timers.
 | environment | Read a sensor value | Reads temperature and humidity. The fake implementation returns fixed values. The HTS221 implementation reads the sensor through Zephyr's sensor API |
 | telemetry | Create and encode a record | Creates a record with sequence number and uptime, and encodes it as JSON |
 | queue | Add, peek, remove by sequence number, count, reset | Fixed size FIFO. Discards the oldest record when full |
-| publisher | Publish a record | Sends one record. The logger implementation encodes it as JSON and writes it to the log |
+| publisher | Publish a record, maintain the connection | Sends one record as JSON. The logger implementation writes it to the log. The MQTT implementation publishes it to a broker with QoS 1 and waits for the acknowledgement. Between publishes, the MQTT implementation reconnects, checks the socket and keeps the connection alive. The logger implementation has no connection |
 
 ## 4. One sample, step by step
 
@@ -147,11 +149,15 @@ flowchart LR
 | Thread | Priority | Role |
 |---|---|---|
 | sample workqueue | Higher | Takes a sample every interval |
-| publish workqueue | Lower | Publishes the queued records |
+| publish workqueue | Lower | Publishes the queued records and maintains the publisher's connection |
 
 The sample thread has a higher priority than the publish thread, so a
 publish that is in progress or blocks does not hold up sampling. A sample can
 still wait briefly for the queue lock.
+
+Publishing and maintaining the connection are two work items on the same
+publish workqueue, so they never run at the same time. Only the publish
+thread uses the MQTT client, so it needs no lock.
 
 All kernel objects are allocated statically at build time. Starting the
 application starts the two threads, publishing first.
@@ -170,3 +176,5 @@ half-written record.
 | Publish fails | The record stays in the queue and is published again with the next sample. Logged as a warning |
 | Queue full | The oldest record is discarded. The queue always holds the newest records. Logged as a warning |
 | Publish blocks | Sampling continues on its own thread and fills the queue. When the queue is full, the oldest records are discarded |
+| Broker unavailable | The MQTT publisher reports a failed publish, so the records stay in the queue. It reconnects after a configurable delay and the queue is published oldest first. Logged as a warning |
+| No acknowledgement | The record stays in the queue and is published again on a new connection. The broker may then receive it twice, which the sequence number makes visible. Logged as a warning |

@@ -23,3 +23,8 @@ int telemetry_publish(const struct telemetry_record *record)
 
 	return 0;
 }
+
+/* The log has no connection to maintain. */
+void telemetry_maintain_connection(void)
+{
+}
