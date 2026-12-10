@@ -530,6 +530,87 @@ ZTEST(publisher_mqtt_test, test_ensure_connected_retries_after_delay)
 	zassert_equal(connect_count, 2);
 }
 
+/* telemetry_maintain_connection() */
+
+/**
+ * @brief Without a connection, it should connect.
+ *
+ * The fake broker answers with a CONNACK, so the publisher should be
+ * connected afterwards, without any record being published.
+ */
+ZTEST(publisher_mqtt_test, test_maintain_connection_connects)
+{
+	telemetry_maintain_connection();
+
+	zassert_true(state.connected);
+	zassert_equal(connect_count, 1);
+}
+
+/**
+ * @brief A broker that is down should not be retried before the delay.
+ *
+ * It is called every 200 ms, so without the delay a broker that is down
+ * would be retried five times a second.
+ */
+ZTEST(publisher_mqtt_test, test_maintain_connection_waits_for_delay)
+{
+	connect_result = -ECONNREFUSED;
+	telemetry_maintain_connection();
+
+	telemetry_maintain_connection();
+
+	zassert_equal(connect_count, 1);
+}
+
+/**
+ * @brief A quiet connection should be kept.
+ *
+ * Nothing has arrived from the broker, so the publisher should stay
+ * connected and not connect again.
+ */
+ZTEST(publisher_mqtt_test, test_maintain_connection_keeps_quiet_connection)
+{
+	state.connected = true;
+
+	telemetry_maintain_connection();
+
+	zassert_true(state.connected);
+	zassert_equal(connect_count, 0);
+}
+
+/**
+ * @brief Data from the broker should be read without a publish.
+ *
+ * The broker sends a DISCONNECT while nothing is published, so the
+ * publisher should notice it at once and be disconnected.
+ */
+ZTEST(publisher_mqtt_test, test_maintain_connection_reads_broker_data)
+{
+	state.connected = true;
+	broker_reply(MQTT_EVT_DISCONNECT, 0);
+
+	telemetry_maintain_connection();
+
+	zassert_false(state.connected);
+}
+
+/**
+ * @brief A connection closed by the broker should be noticed without a
+ * publish.
+ *
+ * The fake poll() reports POLLHUP, so the publisher should be disconnected
+ * and connect again on the next call.
+ */
+ZTEST(publisher_mqtt_test, test_maintain_connection_notices_hang_up)
+{
+	state.connected = true;
+	hang_up = true;
+
+	telemetry_maintain_connection();
+
+	zassert_false(state.connected);
+}
+
 /* telemetry_publish() */
 
 /**
