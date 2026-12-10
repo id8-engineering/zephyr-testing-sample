@@ -19,6 +19,9 @@
  *
  * The broker's replies do not come back as return values. They arrive later
  * on the socket, and mqtt_input() reports them to mqtt_evt_handler().
+ *
+ * Between publishes, telemetry_maintain_connection() looks after the
+ * connection: it reconnects, reads the socket and sends PINGREQ in time.
  */
 
 #include <errno.h>
@@ -194,6 +197,7 @@ static int client_init(void)
  * state. The caller looks at state afterwards to see what arrived. Then
  * mqtt_live() sends a PINGREQ if it is time, so keep-alive only works if
  * this is called more often than the keep-alive time.
+ * telemetry_maintain_connection() calls it regularly for that.
  *
  * Returns 0 while the connection is alive, whether data arrived or not, and
  * -ENOTCONN when it is lost.
@@ -267,8 +271,8 @@ static int process_input(int timeout_ms)
 /**
  * @brief Connect to the broker unless already connected (phases 1 and 2).
  *
- * Every publish calls this first, so the publisher recovers on its own when
- * the broker comes back. Returns -EAGAIN until
+ * Every publish and every telemetry_maintain_connection() call this first,
+ * so the publisher recovers on its own when the broker comes back. Returns -EAGAIN until
  * CONFIG_TELEMETRY_MQTT_RECONNECT_DELAY_MS has passed since the last attempt,
  * so a broker that is down is not retried in a tight loop. If no CONNACK
  * arrives within ACK_TIMEOUT_MS, the connection is
@@ -382,6 +386,27 @@ static int publish_and_wait_for_ack(const char *src, size_t len)
 	}
 
 	return 0;
+}
+
+/* Called regularly by publishing.c on the publish thread, the same thread as
+ * telemetry_publish(), so the two never run at the same time and need no
+ * locks. This keeps the socket looked after between publishes: a lost
+ * connection is noticed at once, mqtt_live() sends PINGREQ in time however
+ * long the sample interval is, and the connection is restored before the
+ * next publish needs it.
+ */
+void telemetry_maintain_connection(void)
+{
+	if (!state.connected) {
+		/* Returns -EAGAIN until the reconnect delay has passed, so a
+		 * broker that is down is not retried on every call.
+		 */
+		(void)ensure_connected();
+		return;
+	}
+
+	/* Timeout 0: only check the socket, do not wait. */
+	(void)process_input(0);
 }
 
 /* publishing.c removes the record only if this returns 0, so any error,
