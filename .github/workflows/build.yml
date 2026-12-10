@@ -42,4 +42,4 @@ jobs:
         working-directory: zephyr-testing-sample
         shell: bash
         run: |
-          west build -p always -b seven/nrf9151 app
+          west build -p always -b seven/nrf9151 app -- -DSHIELD=mikroe_temp_hum_click

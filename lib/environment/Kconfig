@@ -1,11 +1,35 @@
 # SPDX-FileCopyrightText: Copyright 2026 ID8 Engineering AB
 # SPDX-License-Identifier: Apache-2.0
 
+menuconfig ENVIRONMENT
+	bool "Environment"
+	help
+	  Read temperature and relative humidity through environment_read().
+	  The implementation is selected below.
+
+if ENVIRONMENT
+
+choice ENVIRONMENT_IMPLEMENTATION
+	prompt "Environment implementation"
+	default ENVIRONMENT_HTS221 if DT_HAS_ST_HTS221_ENABLED
+	default ENVIRONMENT_FAKE
+
 config ENVIRONMENT_FAKE
 	bool "Fake environment"
 	help
 	  Return configured temperature and humidity values without
 	  physical hardware. Intended for development and testing.
+
+config ENVIRONMENT_HTS221
+	bool "HTS221 environment"
+	depends on DT_HAS_ST_HTS221_ENABLED
+	select I2C
+	select SENSOR
+	help
+	  Read temperature and humidity from an HTS221 sensor through the
+	  Zephyr sensor API. The sensor is described in devicetree.
+
+endchoice
 
 if ENVIRONMENT_FAKE
 
@@ -25,3 +49,5 @@ config ENVIRONMENT_FAKE_HUMIDITY_MPCT
 	  percent (45000 = 45.0 %RH).
 
 endif # ENVIRONMENT_FAKE
+
+endif # ENVIRONMENT

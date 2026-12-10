@@ -117,7 +117,7 @@ each step directly, without threads or timers.
 
 | Library | Interface | Does |
 |---|---|---|
-| environment | Read a sensor value | Reads temperature and humidity. The fake implementation returns fixed values |
+| environment | Read a sensor value | Reads temperature and humidity. The fake implementation returns fixed values. The HTS221 implementation reads the sensor through Zephyr's sensor API |
 | telemetry | Create and encode a record | Creates a record with sequence number and uptime, and encodes it as JSON |
 | queue | Add, peek, remove by sequence number, count, reset | Fixed size FIFO. Discards the oldest record when full |
 | publisher | Publish a record | Sends one record. The logger implementation encodes it as JSON and writes it to the log |

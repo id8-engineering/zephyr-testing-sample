@@ -155,10 +155,11 @@ Press `Ctrl+A`, release, then press `X` to exit QEMU.
 
 ### Run on Seven
 
-Build the application:
+Build the application with the HTS221 on a Temp&Hum Click in mikroBUS
+socket 1:
 
 ```shell
-west build -p always -b seven/nrf9151 app
+west build -p always -b seven/nrf9151 app -- -DSHIELD=mikroe_temp_hum_click
 ```
 
 Flash it to the board:
@@ -166,6 +167,10 @@ Flash it to the board:
 ```shell
 west flash
 ```
+
+Without `-DSHIELD=mikroe_temp_hum_click`, the application uses the fake
+environment. See [docs/hts221-seven.md](docs/hts221-seven.md) for the hardware
+setup, how to read the output and troubleshooting.
 
 ## Run tests
 
