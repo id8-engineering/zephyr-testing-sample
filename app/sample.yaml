@@ -22,3 +22,12 @@ tests:
     integration_platforms:
       - native_sim
       - qemu_cortex_m3
+  zephyr_testing_sample.telemetry_mqtt.native_sim:
+    # Needs a broker on the host to run, see docs/mqtt-local-broker.md.
+    build_only: true
+    extra_args:
+      - EXTRA_CONF_FILE="mqtt.conf;mqtt_native_sim.conf"
+    platform_allow:
+      - native_sim
+    integration_platforms:
+      - native_sim

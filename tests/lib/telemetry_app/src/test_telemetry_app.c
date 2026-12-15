@@ -67,6 +67,14 @@ int telemetry_publish(const struct telemetry_record *record)
 }
 
 /**
+ * @brief Fake telemetry_maintain_connection(). The fake publisher has no
+ * connection to maintain.
+ */
+void telemetry_maintain_connection(void)
+{
+}
+
+/**
  * @brief Runs before every test to start from a clean state.
  *
  * The queue, the seq number and the fake variables are shared by all
